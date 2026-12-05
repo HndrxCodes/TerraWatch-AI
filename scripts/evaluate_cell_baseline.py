@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import pandas as pd
-from terrawatch.features.labels import SEASON, CELL_STATIC, CELL_HISTORY
+from terrawatch.features.labels import SEASON, CELL_STATIC, CELL_HISTORY, PEAT
 from terrawatch.evaluation.validation import (walk_forward_cells, summarize, summarize_onset,
                                               year_bootstrap_gain, CLIM, PERSIST)
 
@@ -26,6 +26,12 @@ def main():
     if env:
         sets["no fire history (season + position + env)"] = SEASON + CELL_STATIC + env
         sets["cell history + env"] = SEASON + CELL_STATIC + CELL_HISTORY + env
+        peat = [c for c in PEAT if c in D.columns]
+        if peat:
+            sets["season + env (no spatial info)"] = SEASON + env
+            sets["season + env + peat (no position)"] = SEASON + env + peat
+            sets["no fire history + peat (position + env + peat)"] = SEASON + CELL_STATIC + env + peat
+            sets["cell history + env + peat"] = SEASON + CELL_STATIC + CELL_HISTORY + env + peat
     else:
         print("No env columns found: run build_dataset.py with --regional to add rain/soil features.")
 
@@ -37,6 +43,12 @@ def main():
         pairs += [("cell history + env", "cell history"),
                   ("cell history + env", PERSIST),
                   ("no fire history (season + position + env)", CLIM)]
+    if env and [c for c in PEAT if c in D.columns]:
+        pairs += [("season + env + peat (no position)", "season + env (no spatial info)"),
+                  ("season + env + peat (no position)", "no fire history (season + position + env)"),
+                  ("no fire history + peat (position + env + peat)", "no fire history (season + position + env)"),
+                  ("cell history + env + peat", "cell history + env"),
+                  ("cell history + env + peat", PERSIST)]
     for new, old in pairs:
         lo, mid, hi = year_bootstrap_gain(pooled[new], pooled[old])
         print(f"PR-AUC gain of '{new}' over '{old}': {mid:+.3f} (95% year-bootstrap {lo:+.3f} to {hi:+.3f})")

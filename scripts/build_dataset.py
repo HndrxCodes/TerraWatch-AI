@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--regional", default=None, help="optional daily regional features exported from the notebook")
     ap.add_argument("--precip", default=None, help="per-cell daily rain table from aggregate_gridded.py")
     ap.add_argument("--sm", default=None, help="per-cell monthly soil wetness table from aggregate_gridded.py")
+    ap.add_argument("--peat", default=None, help="per-cell peat fractions from build_peat_layer.py")
     ap.add_argument("--out", default="data/features/cell_weekly.parquet")
     a = ap.parse_args()
 
@@ -54,7 +55,8 @@ def main():
         sm.index = pd.PeriodIndex(sm.index, freq="M")
     if precip is not None:
         precip = precip[list(grid.cell_id)]               # same cell order as the grid
-    D = build_cell_dataset(det, grid, spec, regional=regional, precip=precip, sm_monthly=sm)
+    D = build_cell_dataset(det, grid, spec, regional=regional, precip=precip, sm_monthly=sm,
+                           static=pd.read_csv(a.peat) if a.peat else None)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path("data/processed").mkdir(parents=True, exist_ok=True)
     grid.to_csv("data/processed/grid_cells.csv", index=False)

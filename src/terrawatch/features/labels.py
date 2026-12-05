@@ -13,6 +13,7 @@ from .env import build_env_arrays
 
 SEASON = ["doy_sin", "doy_cos"]
 CELL_STATIC = ["lat", "lon", "frac_inside"]
+PEAT = ["peat_frac", "peat_mosaic_frac"]
 CELL_HISTORY = ["log_fire_7d", "log_fire_30d", "log_fire_90d", "log_fire_365d", "days_since_fire"]
 DAYS_SINCE_CAP = 365
 
@@ -56,7 +57,7 @@ def days_since(M, cap=DAYS_SINCE_CAP):
     return out
 
 
-def build_cell_dataset(det, grid, spec, regional=None, precip=None, sm_monthly=None, data_start=DATA_START,
+def build_cell_dataset(det, grid, spec, regional=None, precip=None, sm_monthly=None, static=None, data_start=DATA_START,
                        ml_start=ML_START, end=DATA_END, horizon=HORIZON, stride=STRIDE, gaps=GAPS):
     """Long table: one row per (reference date, cell).
 
@@ -99,6 +100,13 @@ def build_cell_dataset(det, grid, spec, regional=None, precip=None, sm_monthly=N
         for name, A in build_env_arrays(precip, sm_monthly, days).items():
             out[name] = np.asarray(A)[t_idx].ravel()
             added.append(name)
+
+    if static is not None:                              # per-cell constants, e.g. peat fractions (cell_id + columns)
+        st = static.set_index("cell_id").reindex(grid.cell_id.values) if "cell_id" in static.columns else static.reindex(grid.cell_id.values)
+        for c in st.columns:
+            if c not in out.columns:
+                out[c] = np.tile(st[c].values, n_t)
+                added.append(c)
 
     if regional is not None:
         reg = regional.reindex(dates)

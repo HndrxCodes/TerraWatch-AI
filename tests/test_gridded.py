@@ -41,6 +41,21 @@ def test_nearest_cell_has_no_interpolation():
         pass
 
 
+def test_empty_source_cell_uses_nearest_valid_one():
+    import warnings
+    _, grid, _ = synthetic()
+    lat = np.arange(-4.0, -1.0, 0.5)
+    lon = 102.5 + 0.625 * np.arange(-2, 3)
+    V = np.stack([lat[:, None] * 100 + lon[None, :]] * 3)
+    j, i = np.abs(lat - grid.lat[0]).argmin(), np.abs(lon - grid.lon[0]).argmin()
+    V[:, j, i] = np.nan                                              # "open water" under cell 0
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        out = nearest_cell_values(V, lon, lat, grid, max_dist=(0.75, 0.82))
+    assert not np.isnan(out).any() and len(w) >= 1
+    assert np.isnan(nearest_cell_values(V, lon, lat, grid, max_dist=(0.75, 0.82), fill_missing=False)[:, 0]).all()
+
+
 def test_to_dates_handles_cftime_like():
     class T:                                                        # stands in for a cftime julian date
         def __init__(self, y, m, d): self.year, self.month, self.day = y, m, d
