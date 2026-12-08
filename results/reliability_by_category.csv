@@ -1,0 +1,6 @@
+category,rows,mean_predicted,observed_rate,share_of_rows
+Low,83039,0.0113,0.0098,0.7994
+Moderate,12073,0.0846,0.0854,0.1162
+Elevated,4313,0.212,0.2263,0.0415
+High,2379,0.3877,0.4178,0.0229
+Very high,2069,0.68,0.7042,0.0199
