@@ -57,6 +57,41 @@ def days_since(M, cap=DAYS_SINCE_CAP):
     return out
 
 
+def _feature_rows(days, M, t_idx, grid, precip=None, sm_monthly=None, static=None):
+    """Feature table (no labels) for the reference days `t_idx` (positions in `days`). ONE code path shared by the
+    training table and by live scoring, so training and inference features cannot drift apart (spec 5.7/10.4).
+    Returns (frame, names of columns that must not be missing)."""
+    dates = days[t_idx]
+    n_t, k = len(t_idx), len(grid)
+    out = pd.DataFrame({
+        "date": np.repeat(dates.values, k),
+        "cell_id": np.tile(grid.cell_id.values, n_t),
+        "lat": np.tile(grid.lat.values, n_t),
+        "lon": np.tile(grid.lon.values, n_t),
+        "frac_inside": np.tile(grid.frac_inside.values, n_t),
+    })
+    for w in (7, 30, 90, 365):
+        out[f"log_fire_{w}d"] = np.log1p(trailing_sum(M, w)[t_idx]).ravel()
+    out["days_since_fire"] = days_since(M)[t_idx].ravel()
+    doy = np.repeat(dates.dayofyear.values, k)
+    out["doy_sin"], out["doy_cos"] = np.sin(2 * np.pi * doy / 365.25), np.cos(2 * np.pi * doy / 365.25)
+
+    added = []
+    if precip is not None:
+        if list(precip.columns) != list(grid.cell_id):
+            raise ValueError("precip columns must equal grid.cell_id in the same order")
+        for name, A in build_env_arrays(precip, sm_monthly, days).items():
+            out[name] = np.asarray(A)[t_idx].ravel()
+            added.append(name)
+    if static is not None:                              # per-cell constants, e.g. peat fractions (cell_id + columns)
+        st = static.set_index("cell_id").reindex(grid.cell_id.values) if "cell_id" in static.columns else static.reindex(grid.cell_id.values)
+        for c in st.columns:
+            if c not in out.columns:
+                out[c] = np.tile(st[c].values, n_t)
+                added.append(c)
+    return out, added
+
+
 def build_cell_dataset(det, grid, spec, regional=None, precip=None, sm_monthly=None, static=None, data_start=DATA_START,
                        ml_start=ML_START, end=DATA_END, horizon=HORIZON, stride=STRIDE, gaps=GAPS):
     """Long table: one row per (reference date, cell).
@@ -75,38 +110,11 @@ def build_cell_dataset(det, grid, spec, regional=None, precip=None, sm_monthly=N
         keep &= ~((dates >= pd.Timestamp(a) - pd.Timedelta(days=30)) & (dates <= pd.Timestamp(b)))
     t_idx = t_idx[keep]
     dates = days[t_idx]
-    n_t, k = len(t_idx), len(grid)
+    k = len(grid)
 
-    out = pd.DataFrame({
-        "date": np.repeat(dates.values, k),
-        "cell_id": np.tile(grid.cell_id.values, n_t),
-        "lat": np.tile(grid.lat.values, n_t),
-        "lon": np.tile(grid.lon.values, n_t),
-        "frac_inside": np.tile(grid.frac_inside.values, n_t),
-    })
-    for w in (7, 30, 90, 365):
-        out[f"log_fire_{w}d"] = np.log1p(trailing_sum(M, w)[t_idx]).ravel()
-    out["days_since_fire"] = days_since(M)[t_idx].ravel()
-    doy = np.repeat(dates.dayofyear.values, k)
-    out["doy_sin"], out["doy_cos"] = np.sin(2 * np.pi * doy / 365.25), np.cos(2 * np.pi * doy / 365.25)
-
+    out, added = _feature_rows(days, M, t_idx, grid, precip, sm_monthly, static)
     out["fut7"] = forward_sum(M, horizon)[t_idx].ravel()          # target window, NEVER a feature
     out["y"] = (out["fut7"] >= 1).astype(int)
-
-    added = []
-    if precip is not None:
-        if list(precip.columns) != list(grid.cell_id):
-            raise ValueError("precip columns must equal grid.cell_id in the same order")
-        for name, A in build_env_arrays(precip, sm_monthly, days).items():
-            out[name] = np.asarray(A)[t_idx].ravel()
-            added.append(name)
-
-    if static is not None:                              # per-cell constants, e.g. peat fractions (cell_id + columns)
-        st = static.set_index("cell_id").reindex(grid.cell_id.values) if "cell_id" in static.columns else static.reindex(grid.cell_id.values)
-        for c in st.columns:
-            if c not in out.columns:
-                out[c] = np.tile(st[c].values, n_t)
-                added.append(c)
 
     if regional is not None:
         reg = regional.reindex(dates)
@@ -114,6 +122,21 @@ def build_cell_dataset(det, grid, spec, regional=None, precip=None, sm_monthly=N
             if c not in out.columns:
                 out[c] = np.repeat(reg[c].values, k)
                 added.append(c)
+    if added:
+        out = out.dropna(subset=added).reset_index(drop=True)
+    return out
+
+
+def score_features(det, grid, spec, dates, precip=None, sm_monthly=None, static=None, data_start=DATA_START):
+    """Features for arbitrary reference dates (no label needed), for current inference. Uses detections and rain up to
+    and including each date only. Rows with missing inputs are dropped (never imputed with zeros) and reported
+    by the caller through the dates that disappear."""
+    dates = pd.DatetimeIndex(dates).normalize()
+    days, M = daily_counts(det, grid, spec, data_start, dates.max().strftime("%Y-%m-%d"))
+    t_idx = days.get_indexer(dates)
+    if (t_idx < 0).any():
+        raise ValueError("A requested date lies before the data start")
+    out, added = _feature_rows(days, M, t_idx, grid, precip, sm_monthly, static)
     if added:
         out = out.dropna(subset=added).reset_index(drop=True)
     return out
