@@ -34,5 +34,5 @@ def plot_risk_map(df, path, title, polys=None, observed_col=None, res=GRID_RES):
     axs[0, 0].legend(handles=[Patch(fc=c, ec="#999999", label=k) for k, c in CAT_COLORS.items()], fontsize=7, loc="upper left", bbox_to_anchor=(0.0, -0.14), ncol=5, frameon=False)
     fig.suptitle(title, fontsize=9)
     plt.tight_layout()
-    plt.savefig(path)
+    plt.savefig(path, bbox_inches="tight")
     plt.close(fig)
