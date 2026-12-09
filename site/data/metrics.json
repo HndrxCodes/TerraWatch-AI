@@ -1,0 +1,14 @@
+{
+  "PR_AUC": 0.5198,
+  "ROC_AUC": 0.9117,
+  "Brier_calibrated": 0.0333,
+  "Brier_base_rate": 0.0482,
+  "positive_rate": 0.0508,
+  "rows": 103873,
+  "PR_AUC_cell_climatology": 0.2138,
+  "PR_AUC_persistence": 0.2272,
+  "years": [
+    2010,
+    2024
+  ]
+}
