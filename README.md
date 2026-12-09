@@ -8,7 +8,7 @@
 <h1 align="center"><b>Terra</b>Watch AI</h1>
 <p align="center"><i>Earth System Trend Detective: can we see the fire season coming?</i></p>
 
-TerraWatch AI links long-term climate trends in South Sumatra, Indonesia, to satellite-detected fire activity, and turns that link into a weekly, explainable, cell-level risk estimate. It was built for the **NASA Space Apps Challenge 2026 (Jakarta)**, challenge *Be An Earth System Trend Detective!*
+TerraWatch AI links long-term climate trends in South Sumatra, Indonesia, to satellite-detected fire activity, and turns that link into a weekly, explainable, cell-level risk estimate.
 
 > **Status:** research prototype. It estimates the probability of **satellite fire detections**, not of fire ignition, and it is not an operational alarm system.
 
