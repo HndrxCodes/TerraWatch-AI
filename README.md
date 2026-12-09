@@ -183,5 +183,3 @@ The regional analysis is in `notebooks/terrawatch-ai.ipynb` (Kaggle-style input 
 ## Author
 
 [@HndrxCodes](https://github.com/HndrxCodes)
-
-  

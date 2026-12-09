@@ -1,0 +1,6 @@
+earthaccess
+h5netcdf
+xarray
+pyarrow
+shap
+joblib
