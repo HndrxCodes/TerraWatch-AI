@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TerraWatch AI · Can we see the fire season coming?</title>
+<meta name="description" content="TerraWatch AI uses NASA satellite data to estimate, week by week, where fire activity is likely to be detected in South Sumatra, Indonesia.">
+<meta name="theme-color" content="#070B14">
+<meta property="og:title" content="TerraWatch AI · Can we see the fire season coming?">
+<meta property="og:description" content="Weekly fire-risk map for South Sumatra, built from NASA satellite data.">
+<link rel="icon" href="assets/logo-dark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem("tw-theme")}catch(e){}
+if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+document.documentElement.setAttribute("data-theme",t);})();
+</script>
+<style>
+*{margin:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+:root[data-theme="dark"]{--bg:#070B14;--panel:#0D1424;--line:#1B2844;--ink:#EDF2F9;--ice:#89B8EC;--rim:#556D99;--slate:#96A7C4;--ember:#F44324;
+  --c0:#1c2a47;--c1:#f2d37a;--c2:#f5a742;--c3:#ef6a2b;--c4:#ff3b1f;--none:#121b31}
+:root[data-theme="light"]{--bg:#F5F7FA;--panel:#FFFFFF;--line:#D8E0EC;--ink:#0D172A;--ice:#2364AA;--rim:#879BB8;--slate:#566782;--ember:#FF3B1F;
+  --c0:#dde5f1;--c1:#f0cd6b;--c2:#f29b2f;--c3:#e8581f;--c4:#d3150f;--none:#edf1f7}
+body{background:var(--bg);color:var(--ink);font-family:'Sora',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:300;line-height:1.6;transition:background .3s,color .3s}
+a{color:var(--ice)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+section{scroll-margin-top:64px;padding:56px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+h2{font-weight:600;font-size:clamp(24px,5.5vw,34px);letter-spacing:-.02em;line-height:1.15;margin-bottom:12px}
+.lead{color:var(--slate);font-size:17px;max-width:62ch}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--slate);margin-bottom:12px}
+
+/* logo tokens */
+.defs{position:absolute;width:0;height:0}
+.prim{fill:none;stroke:var(--ice);stroke-width:var(--p,4.5);stroke-linecap:round}
+.orbit{fill:none;stroke:var(--rim);stroke-width:1.8}
+.fov{fill:none;stroke:var(--slate);stroke-width:1.45;stroke-linecap:round;stroke-dasharray:1.5 3.5}
+.seg{fill:none;stroke:var(--ember);stroke-width:var(--e,5.5);stroke-linecap:round}
+.sat{fill:var(--ink);stroke:var(--ink);stroke-width:var(--sx,0)}
+.fine{display:var(--fine,inline)}
+.sm{--p:9;--e:10;--sx:3;--fine:none}
+.a-limb{stroke-dasharray:100;animation:draw 1s cubic-bezier(.65,0,.35,1) .1s both}
+.a-orbit{stroke-dasharray:100;animation:draw .9s cubic-bezier(.65,0,.35,1) .55s both}
+.a-satrot{transform-origin:60px 122px;animation:slide 1.1s cubic-bezier(.22,1,.36,1) 1s both}
+.a-fov{animation:beam .7s cubic-bezier(.45,0,.2,1) 1.9s both}
+.a-seg{stroke-dasharray:100;animation:draw .6s cubic-bezier(.65,0,.35,1) 2.15s both}
+.a-flow{animation:flow 1.4s linear 2.7s infinite}
+.a-sweep{stroke:var(--ice);stroke-width:2.3;stroke-dasharray:7 200;stroke-dashoffset:7;animation:sweep 6s cubic-bezier(.45,0,.55,1) 3.2s infinite}
+@keyframes draw{from{stroke-dashoffset:100;opacity:0}1%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes slide{from{transform:rotate(-36.5deg);opacity:0}10%{opacity:1}to{transform:rotate(0);opacity:1}}
+@keyframes beam{from{clip-path:inset(0 0 100% 0) fill-box;visibility:hidden}1%{visibility:visible}to{clip-path:inset(-4px) fill-box;visibility:visible}}
+@keyframes flow{to{stroke-dashoffset:-5}}
+@keyframes sweep{0%{stroke-dashoffset:7}55%,100%{stroke-dashoffset:-100}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.a-rise{animation:rise .9s cubic-bezier(.22,1,.36,1) 1.5s both}
+.a-rise2{animation:rise .9s cubic-bezier(.22,1,.36,1) 1.9s both}
+.a-rise3{animation:rise .9s cubic-bezier(.22,1,.36,1) 2.2s both}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;height:56px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:18px;letter-spacing:-.02em}
+.brand b{font-weight:600}
+.brand span.ai{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.25em;color:var(--slate);margin-left:4px}
+nav{margin-left:auto;display:flex;gap:18px;align-items:center}
+nav a{color:var(--slate);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--ink)}
+.hide-sm{display:none}
+@media(min-width:640px){.hide-sm{display:inline}}
+.theme{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--ink);background:none;padding:7px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer}
+.theme:hover{border-color:var(--rim)}
+
+/* hero */
+.hero{padding:44px 0 56px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.mark{width:clamp(200px,52vw,280px);height:auto;overflow:visible}
+.hero h1{margin-top:22px;font-size:clamp(30px,8vw,52px);font-weight:300;letter-spacing:-.025em;line-height:1.08}
+.hero h1 b{font-weight:600}
+.hero p.lead{margin:16px auto 0}
+.btns{margin-top:26px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:#fff}
+.chip{margin-top:22px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;color:var(--slate);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+
+/* cards */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.big{font-size:clamp(40px,10vw,56px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.big small{font-size:.45em;font-weight:300;color:var(--slate)}
+.card p{margin-top:10px;color:var(--slate);font-size:15px}
+.card h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.fine-print{margin-top:14px;font-size:13px;color:var(--slate)}
+
+/* map */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 12px}
+select,.pill{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 14px}
+.pill{cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg-ctl{display:inline-flex;gap:6px}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.examples .pill{font-size:13px;padding:7px 12px}
+.slider{display:flex;align-items:center;gap:10px;margin:6px 0 4px}
+.slider input{flex:1;accent-color:var(--ember);height:34px}
+.step{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
+#weeklabel{font-size:15px;font-weight:400;margin:6px 0 10px}
+.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;touch-action:manipulation}
+#map{display:block;width:100%;height:auto}
+#map rect.cell{stroke:var(--bg);stroke-width:.8;cursor:pointer;transition:fill .25s}
+#map rect.sel{stroke:var(--ink);stroke-width:2.4}
+#map text{font-family:'Sora',sans-serif;font-size:34px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:7px;font-weight:600}
+.legend{display:grid;gap:8px;margin:16px 0 4px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.lg{display:flex;align-items:center;gap:10px;font-size:14px}
+.sw{flex:none;width:22px;height:22px;border-radius:6px;border:1px solid var(--line)}
+.lg span.n{font-weight:600}
+.lg span.d{color:var(--slate)}
+#summary{margin-top:12px;font-size:15px}
+#info{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;min-height:76px}
+#info b{font-weight:600}
+
+/* reliability */
+.rel{margin-top:22px;display:grid;gap:14px}
+.relrow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
+.relrow .nm{font-weight:600;font-size:14px}
+.bars{display:grid;gap:5px}
+.bar2{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--slate)}
+.track{flex:1;height:10px;background:var(--none);border-radius:6px;overflow:hidden}
+.fill{height:100%;border-radius:6px}
+.bar2 .v{width:46px;text-align:right;font-family:'JetBrains Mono',monospace}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* steps / figs */
+.steps{counter-reset:s}
+.steps .card{position:relative;padding-top:50px}
+.steps .card::before{counter-increment:s;content:"0" counter(s);position:absolute;top:18px;left:22px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ember);letter-spacing:.1em}
+.figs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:22px}
+figure{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{width:100%;display:block;background:#fff}
+figcaption{padding:10px 14px;font-size:13px;color:var(--slate)}
+ul.plain{margin-top:14px;padding-left:20px;color:var(--slate)}
+ul.plain li{margin:8px 0}
+footer{border-top:1px solid var(--line);padding:34px 0 60px;color:var(--slate);font-size:14px}
+footer p{margin-top:8px;max-width:70ch}
+@media (prefers-reduced-motion:reduce){
+  .a-limb,.a-orbit,.a-satrot,.a-fov,.a-flow,.a-seg,.a-rise,.a-rise2,.a-rise3{animation:none}
+  .a-sweep{display:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <g id="orbit-static">
+    <path class="fine orbit" d="M10 54.5 A84 84 0 0 1 110 54.5"/>
+    <path class="fine fov" d="M60 42.5 L36 64.8 M60 42.5 L84 64.8"/>
+    <path class="prim" d="M10 85.3 A62 62 0 0 1 110 85.3"/>
+    <path class="seg" d="M36 64.8 A62 62 0 0 1 84 64.8"/>
+    <rect class="sat" x="55.5" y="33.5" width="9" height="9" rx="1.6"/>
+  </g>
+</defs></svg>
+
+<header><div class="wrap bar">
+  <a class="brand" href="#top" aria-label="TerraWatch AI home">
+    <svg width="30" height="30" viewBox="0 0 120 120" class="sm" aria-hidden="true"><use href="#orbit-static"/></svg>
+    <span><b>Terra</b>Watch<span class="ai">AI</span></span>
+  </a>
+  <nav>
+    <a href="#map-section">Map</a>
+    <a href="#how" class="hide-sm">How it works</a>
+    <a href="#trends" class="hide-sm">Trends</a>
+    <a href="#about" class="hide-sm">About</a>
+    <button class="theme" id="theme" type="button" aria-label="Switch between dark and light mode">Light</button>
+  </nav>
+</div></header>
+
+<main id="top">
+<section class="hero" style="border-top:0"><div class="wrap hero">
+  <svg class="mark" viewBox="0 0 120 120" role="img" aria-label="TerraWatch AI logo">
+    <path class="orbit a-orbit" pathLength="100" d="M10 54.5 A84 84 0 0 1 110 54.5"/>
+    <path class="orbit a-sweep" pathLength="100" d="M10 54.5 A84 84 0 0 1 110 54.5"/>
+    <path class="prim a-limb" pathLength="100" d="M10 85.3 A62 62 0 0 1 110 85.3"/>
+    <g class="a-fov"><path class="fov a-flow" d="M60 42.5 L36 64.8 M60 42.5 L84 64.8"/></g>
+    <path class="seg a-seg" pathLength="100" d="M36 64.8 A62 62 0 0 1 84 64.8"/>
+    <g class="a-satrot"><rect class="sat" x="55.5" y="33.5" width="9" height="9" rx="1.6"/></g>
+  </svg>
+  <h1 class="a-rise">Can we see the <b>fire season</b> coming?</h1>
+  <p class="lead a-rise2">TerraWatch AI uses NASA satellite data to estimate, week by week, where fire activity is likely to be detected in South Sumatra, Indonesia.</p>
+  <div class="btns a-rise3">
+    <a class="btn primary" href="#map-section">Explore the map</a>
+    <a class="btn" href="#how">How it works</a>
+  </div>
+  <div class="chip a-rise3">Research prototype · shows past weeks, not a live forecast</div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="eyebrow">Does it work?</div>
+  <h2>Tested on years it had never seen</h2>
+  <p class="lead">For every year from 2010 to 2024, the model only used earlier years to make its estimates. Here is how those estimates compared with what satellites really detected.</p>
+  <div class="grid">
+    <div class="card"><div class="big">70<small>%</small></div><p>When the model said <b>Very high</b>, satellites detected fire in that area during the following week about 70% of the time.</p></div>
+    <div class="card"><div class="big">1<small>%</small></div><p>When it said <b>Low</b>, fire was detected only about 1% of the time.</p></div>
+    <div class="card"><div class="big">24<small> years</small></div><p>In years with less rain from August to October, far more fires were detected. The link is very strong (rho = −0.92).</p></div>
+  </div>
+</div></section>
+
+<section id="map-section"><div class="wrap">
+  <div class="eyebrow">Fire risk map</div>
+  <h2>Explore any week from 2010 to 2024</h2>
+  <p class="lead">Each square is about 28 km wide. Its color shows the model's estimated chance that satellites will detect at least one fire inside it during the next 7 days.</p>
+
+  <div class="controls">
+    <label class="sr" for="year" style="position:absolute;left:-9999px">Year</label>
+    <select id="year" aria-label="Year"></select>
+    <div class="seg-ctl" role="group" aria-label="What to show">
+      <button class="pill" id="m-forecast" aria-pressed="true" type="button">Model estimate</button>
+      <button class="pill" id="m-actual" aria-pressed="false" type="button">What actually happened</button>
+    </div>
+  </div>
+  <div class="examples" id="examples"></div>
+
+  <div id="weeklabel" aria-live="polite">Loading…</div>
+  <div class="slider">
+    <button class="step" id="prev" type="button" aria-label="Previous week">‹</button>
+    <input id="week" type="range" min="0" max="0" value="0" aria-label="Week of the year">
+    <button class="step" id="next" type="button" aria-label="Next week">›</button>
+  </div>
+
+  <div class="mapbox"><svg id="map" role="img" aria-label="Map of South Sumatra colored by fire risk"></svg></div>
+  <div class="legend" id="legend"></div>
+  <div id="summary"></div>
+  <div id="info">Tap a square to see its details.</div>
+  <p class="fine-print">Squares at the edge may stick out past the province border. Weeks are 7 days apart. This map shows past weeks that were tested honestly, not a live forecast.</p>
+</div></section>
+
+<section id="reliability"><div class="wrap">
+  <div class="eyebrow">How reliable is it?</div>
+  <h2>When it says “High”, is it right?</h2>
+  <p class="lead">For each risk level: the average chance the model gave, next to how often fire was really detected afterwards. Close bars mean the model's percentages can be trusted.</p>
+  <div class="rel" id="rel"></div>
+  <div class="key"><span><i style="background:var(--ice)"></i>Model said (average)</span><span><i style="background:var(--ember)"></i>Fire actually detected</span></div>
+  <ul class="plain">
+    <li><b>High</b> and <b>Very high</b> squares are only about 4% of all squares, but they hold about 46% of all fire activity.</li>
+    <li><b>Low does not mean safe.</b> About 15% of fire activity still happened in squares rated Low.</li>
+    <li>Warning about brand-new fires is still hard. The model is much better than guessing, but it is not an alarm system.</li>
+  </ul>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="eyebrow">How it works</div>
+  <h2>Three steps, from space to a weekly estimate</h2>
+  <div class="grid steps">
+    <div class="card"><h3>Observe</h3><p>NASA satellites measure rainfall, how wet the soil is, and where active fires are seen from space, over South Sumatra since 2000.</p></div>
+    <div class="card"><h3>Understand</h3><p>We test whether rain is really changing over the years, and how dry spells line up with fire. Dry extremes matter more than averages.</p></div>
+    <div class="card"><h3>Estimate</h3><p>Every week, a model gives each square a percentage: the chance of at least one satellite-detected fire in the next 7 days.</p></div>
+  </div>
+  <p class="lead" style="margin-top:22px">What the model pays most attention to: rain over the last 1 to 3 months, how long since fire was last detected in that square, and the time of year. It explains the model's behavior, not what causes fires.</p>
+</div></section>
+
+<section id="trends"><div class="wrap">
+  <div class="eyebrow">Trends</div>
+  <h2>What is changing in South Sumatra?</h2>
+  <div class="grid">
+    <div class="card"><h3>What changed?</h3><p>No clear long-term change in total rainfall (not statistically significant). What stands out are dry extremes.</p></div>
+    <div class="card"><h3>How much?</h3><p>About +1.7 mm per year, but the uncertainty is large (−29 to +25). Dry spells reached up to 35 days in a row.</p></div>
+    <div class="card"><h3>Where?</h3><p>Fire is concentrated: 37% of detections fall in just 10% of the squares.</p></div>
+    <div class="card"><h3>Is it significant?</h3><p>The rainfall trend: no. The link between dry years and fire: yes. 42% of all detections fell in only three years: 2006, 2015 and 2019.</p></div>
+  </div>
+  <div class="figs">
+    <figure><img src="assets/figures/fig_trend.png" alt="Yearly rainfall in South Sumatra with a trend line" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Yearly rainfall: no significant trend.</figcaption></figure>
+    <figure><img src="assets/figures/fig_dryspell.png" alt="Longest dry spell per year" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Longest dry spell each year, in days.</figcaption></figure>
+    <figure><img src="assets/figures/fig_fire_link.png" alt="Rainfall compared with fire detections" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Less rain from August to October, more fire detections.</figcaption></figure>
+    <figure><img src="assets/figures/fig_fire_density_province.png" alt="Fire detections inside South Sumatra" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Where fires were detected, 2001 to 2024.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="about"><div class="wrap">
+  <div class="eyebrow">About</div>
+  <h2>Honest limits</h2>
+  <ul class="plain">
+    <li>This is a research prototype built for the NASA Space Apps Challenge 2026. It is not an official warning system. For real-time fire information and safety advice, follow local authorities.</li>
+    <li>The map shows <b>past</b> weeks, tested without peeking at the future. A live forecast needs near-real-time data and is still to be built.</li>
+    <li>Satellites do not see every fire, and a detection is not the same as burned area. “No detection” does not prove “no fire”.</li>
+    <li>Links between rain and fire are not proof of cause.</li>
+  </ul>
+  <div class="grid" style="margin-top:22px">
+    <div class="card"><h3>Data</h3><p>NASA GPM IMERG (rain), NASA MERRA-2 (soil wetness), NASA FIRMS MODIS Terra (active fires). Province boundary: geoBoundaries.</p></div>
+    <div class="card"><h3>Code and research</h3><p><a href="https://github.com/HndrxCodes/TerraWatch-AI">Source code on GitHub</a><br><a href="https://terrawatch-ai.streamlit.app">Research dashboard (technical)</a></p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <b style="font-weight:600;color:var(--ink)">TerraWatch AI</b> · Earth System Trend Detective
+  <p>Built with NASA Earth observation data. Code is open source (GPL-3.0). Made by <a href="https://github.com/HndrxCodes">HndrxCodes</a>.</p>
+</div></footer>
+
+<noscript><div class="wrap" style="padding:20px">The interactive map needs JavaScript.</div></noscript>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const RES = 0.25;
+const CUTS = [0.05, 0.15, 0.30, 0.50];
+const NAMES = ["Low", "Moderate", "Elevated", "High", "Very high"];
+const RANGES = ["under 5%", "5–15%", "15–30%", "30–50%", "50% or more"];
+const OBSERVED = ["about 1%", "about 9%", "about 23%", "about 42%", "about 70%"];   // verified walk-forward results
+const cat = p => p < CUTS[0] ? 0 : p < CUTS[1] ? 1 : p < CUTS[2] ? 2 : p < CUTS[3] ? 3 : 4;
+const pct = p => { const v = p * 100; return (v < 10 ? v.toFixed(1) : Math.round(v)) + "%"; };
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fmt = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const fmtS = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
+const j = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
+
+/* theme */
+const themeBtn = $("#theme");
+const syncTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === "dark" ? "Light" : "Dark"; };
+themeBtn.addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("tw-theme", t); } catch (e) {}
+  syncTheme();
+});
+syncTheme();
+
+/* reliability bars (reads data/reliability.json if its columns can be recognised, else uses verified numbers) */
+const FALLBACK = [["Low", 1.1, 1.0], ["Moderate", 8.5, 8.5], ["Elevated", 21.2, 22.6], ["High", 38.8, 41.8], ["Very high", 68.0, 70.4]];
+async function drawReliability() {
+  let rows = FALLBACK;
+  try {
+    const d = await j("data/reliability.json");
+    const keys = Object.keys(d[0] || {});
+    const k = w => keys.find(x => x.toLowerCase().includes(w));
+    const kc = k("cat"), ko = k("obs"), kp = k("pred");
+    if (kc && ko && kp && d.length === 5) {
+      const sc = Math.max(...d.map(r => +r[ko])) <= 1 ? 100 : 1;
+      rows = d.map(r => [String(r[kc]).replace(/\s*\(.*\)/, ""), +r[kp] * sc, +r[ko] * sc]);
+    }
+  } catch (e) {}
+  $("#rel").innerHTML = rows.map(([n, p, o]) => `
+    <div class="relrow"><div class="nm">${n}</div><div class="bars">
+      <div class="bar2"><div class="track"><div class="fill" style="width:${Math.min(p, 100)}%;background:var(--ice)"></div></div><span class="v">${p.toFixed(1)}%</span></div>
+      <div class="bar2"><div class="track"><div class="fill" style="width:${Math.min(o, 100)}%;background:var(--ember)"></div></div><span class="v">${o.toFixed(1)}%</span></div>
+    </div></div>`).join("");
+}
+drawReliability();
+
+/* map */
+const st = { cells: [], rects: [], mode: "forecast", year: null, data: null, idx: 0, cache: {}, sel: null, years: [] };
+const svg = $("#map");
+
+function rings(g) { const out = []; const add = c => { if (typeof c[0][0] === "number") out.push(c); else c.forEach(add); }; add(g.coordinates); return out; }
+
+function buildMap(meta, geo) {
+  const center = meta.mode === "center";
+  st.cells = meta.cells.map(([id, lat, lon]) => ({ id, lat, lon, x0: center ? lon - RES / 2 : lon, y0: center ? lat - RES / 2 : lat }));
+  let polys = [];
+  if (geo) (geo.features || [geo]).forEach(f => { if (f.geometry) polys = polys.concat(rings(f.geometry)); });
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  st.cells.forEach(c => { minX = Math.min(minX, c.x0); maxX = Math.max(maxX, c.x0 + RES); minY = Math.min(minY, c.y0); maxY = Math.max(maxY, c.y0 + RES); });
+  polys.forEach(r => r.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }));
+  const k = Math.cos(((minY + maxY) / 2) * Math.PI / 180);
+  const S = 1000 / ((maxX - minX) * k);
+  const X = lon => (lon - minX) * k * S, Y = lat => (maxY - lat) * S;
+  const W = (maxX - minX) * k * S, H = (maxY - minY) * S, pad = 12;
+  svg.setAttribute("viewBox", `${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}`);
+  svg.innerHTML = "";
+  const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const q in a) e.setAttribute(q, a[q]); return e; };
+  const d = polys.map(r => "M" + r.map(([x, y]) => X(x).toFixed(1) + " " + Y(y).toFixed(1)).join("L") + "Z").join("");
+  if (d) svg.appendChild(mk("path", { d, fill: "var(--none)", stroke: "none" }));
+  st.rects = st.cells.map((c, i) => {
+    const r = mk("rect", { class: "cell", x: X(c.x0).toFixed(1), y: Y(c.y0 + RES).toFixed(1), width: (RES * k * S).toFixed(1), height: (RES * S).toFixed(1), "data-i": i });
+    svg.appendChild(r); return r;
+  });
+  if (d) svg.appendChild(mk("path", { d, fill: "none", stroke: "var(--ink)", "stroke-opacity": ".65", "stroke-width": "1.8", "stroke-linejoin": "round", "pointer-events": "none" }));
+  const px = X(104.7754), py = Y(-2.9761);   // Palembang, for orientation
+  if (px > 0 && px < W && py > 0 && py < H) {
+    svg.appendChild(mk("circle", { cx: px, cy: py, r: 10, fill: "var(--ink)", stroke: "var(--bg)", "stroke-width": 4, "pointer-events": "none" }));
+    const t = mk("text", { x: px + 18, y: py + 12, "pointer-events": "none" }); t.textContent = "Palembang"; svg.appendChild(t);
+  }
+}
+
+function drawLegend() {
+  const el = $("#legend");
+  if (st.mode === "forecast") {
+    el.innerHTML = NAMES.map((n, i) => `<div class="lg"><i class="sw" style="background:var(--c${i})"></i><div><span class="n">${n}</span> <span class="d">· chance ${RANGES[i]}<br>fire was detected ${OBSERVED[i]} of the time</span></div></div>`).join("");
+  } else {
+    el.innerHTML = `<div class="lg"><i class="sw" style="background:var(--c4)"></i><div><span class="n">Fire detected</span> <span class="d">· at least one satellite detection that week</span></div></div>
+      <div class="lg"><i class="sw" style="background:var(--none)"></i><div><span class="n">None detected</span> <span class="d">· no detection (not proof of no fire)</span></div></div>`;
+  }
+}
+
+function paint() {
+  const d = st.data; if (!d) return;
+  const date = d.dates[st.idx], P = d.p[date], Y = d.y[date];
+  $("#weeklabel").textContent = `Estimate made on ${fmt(date)} for ${fmtS(addDays(date, 1))} to ${fmt(addDays(date, 7))}`;
+  $("#week").value = st.idx;
+  let hi = 0, fire = 0, n = 0;
+  st.rects.forEach((r, i) => {
+    const p = P[i], y = Y[i];
+    if (p == null) { r.style.fill = "transparent"; return; }
+    n++; if (cat(p) >= 3) hi++; if (y === 1) fire++;
+    r.style.fill = st.mode === "forecast" ? `var(--c${cat(p)})` : (y === 1 ? "var(--c4)" : "var(--none)");
+    r.classList.toggle("sel", i === st.sel);
+  });
+  $("#summary").innerHTML = `Squares rated <b>High</b> or <b>Very high</b>: <b>${hi}</b> of ${n}. Squares where fire was actually detected that week: <b>${fire}</b>.`;
+  showInfo();
+}
+
+function showInfo() {
+  const el = $("#info");
+  if (st.sel == null) { el.textContent = "Tap a square to see its details."; return; }
+  const c = st.cells[st.sel], date = st.data.dates[st.idx], p = st.data.p[date][st.sel], y = st.data.y[date][st.sel];
+  if (p == null) { el.textContent = "No data for this square in this week."; return; }
+  const loc = `${Math.abs(c.lat).toFixed(2)}°${c.lat < 0 ? "S" : "N"}, ${c.lon.toFixed(2)}°E`;
+  el.innerHTML = `<b>Square centered near ${loc}</b><br>Model estimate: <b>${pct(p)}</b> chance of a detected fire (<b>${NAMES[cat(p)]}</b>).<br>What actually happened: <b>${y === 1 ? "fire detected" : "no fire detected"}</b> in the following 7 days.`;
+}
+
+async function loadYear(y) {
+  if (!st.cache[y]) st.cache[y] = await j(`data/weeks_${y}.json`);
+  return st.cache[y];
+}
+const nearest = (dates, target) => { const t = new Date(target + "T00:00:00Z").getTime(); let b = 0, bd = Infinity; dates.forEach((s, i) => { const dd = Math.abs(new Date(s + "T00:00:00Z").getTime() - t); if (dd < bd) { bd = dd; b = i; } }); return b; };
+
+async function goTo(year, target) {
+  try {
+    st.data = await loadYear(year); st.year = year;
+    $("#week").max = st.data.dates.length - 1;
+    $("#year").value = year;
+    st.idx = nearest(st.data.dates, target || `${year}-09-01`);
+    paint();
+  } catch (e) { $("#weeklabel").textContent = "Could not load the map data. Please refresh the page."; }
+}
+
+async function init() {
+  try {
+    const [meta, ys, geo] = await Promise.all([j("data/cells.json"), j("data/years.json"), j("data/region.geojson").catch(() => null)]);
+    st.years = ys.years;
+    $("#year").innerHTML = st.years.map(y => `<option value="${y}">${y}</option>`).join("");
+    buildMap(meta, geo); drawLegend();
+    const ex = [["Sep 2015 · one of the worst fire years", "2015-09-02"], ["Sep 2019 · another severe year", "2019-09-04"], ["Late Sep 2022 · an example week", "2022-09-28"]];
+    $("#examples").innerHTML = ex.map(([l, t]) => `<button type="button" class="pill" data-t="${t}">${l}</button>`).join("");
+    $("#examples").addEventListener("click", e => { const b = e.target.closest("button"); if (b) goTo(+b.dataset.t.slice(0, 4), b.dataset.t); });
+    svg.addEventListener("click", e => { const r = e.target.closest("rect.cell"); if (!r) return; st.sel = +r.dataset.i; paint(); });
+    $("#year").addEventListener("change", e => { const cur = st.data ? st.data.dates[st.idx].slice(5) : "09-01"; goTo(+e.target.value, `${e.target.value}-${cur}`); });
+    $("#week").addEventListener("input", e => { st.idx = +e.target.value; paint(); });
+    $("#prev").addEventListener("click", () => { if (st.idx > 0) { st.idx--; paint(); } });
+    $("#next").addEventListener("click", () => { if (st.idx < st.data.dates.length - 1) { st.idx++; paint(); } });
+    const setMode = m => { st.mode = m; $("#m-forecast").setAttribute("aria-pressed", m === "forecast"); $("#m-actual").setAttribute("aria-pressed", m === "actual"); drawLegend(); paint(); };
+    $("#m-forecast").addEventListener("click", () => setMode("forecast"));
+    $("#m-actual").addEventListener("click", () => setMode("actual"));
+    const start = st.years.includes(2015) ? 2015 : st.years[st.years.length - 1];
+    await goTo(start, `${start}-09-02`);
+  } catch (e) { $("#weeklabel").textContent = "Could not load the map data. Please refresh the page."; console.error(e); }
+}
+init();
+})();
+</script>
+</body>
+</html>
